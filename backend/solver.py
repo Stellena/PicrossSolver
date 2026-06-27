@@ -148,11 +148,15 @@ def solve_picross(width, height, rows, cols):
     start_time = time.time()
     visit_count = 0
     solutions = []
+    
+    # Precompute row and column constraint scores
+    row_scores = [sum(r) + len(r) for r in normalized_rows]
+    col_scores = [sum(c) + len(c) for c in normalized_cols]
 
     def dfs(state):
         nonlocal visit_count
         visit_count += 1
-        if visit_count > 10000 or (time.time() - start_time) > 1.5:
+        if visit_count > 10000 or ((visit_count % 100 == 0 or visit_count == 1) and (time.time() - start_time) > 1.5):
             raise SolverTimeoutError("Solving timed out or search limit exceeded.")
 
         # Find cell with the most constrained clues (maximizing hint clues or length)
@@ -162,8 +166,7 @@ def solve_picross(width, height, rows, cols):
             for c in range(width):
                 if state[r][c] == -1:
                     # Heuristic: Choose the most constrained cell first (maximizing hint clues or length)
-                    constraint_score = (sum(normalized_rows[r]) + len(normalized_rows[r])) + \
-                                       (sum(normalized_cols[c]) + len(normalized_cols[c]))
+                    constraint_score = row_scores[r] + col_scores[c]
                     if constraint_score > max_constraint:
                         max_constraint = constraint_score
                         best_cell = (r, c)
