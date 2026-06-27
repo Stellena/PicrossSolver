@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import './App.css';
 import { Sidebar } from './components/Sidebar';
 import { PicrossBoard } from './components/PicrossBoard';
+import { FileUpload } from './components/FileUpload';
 
 function App() {
   const [width, setWidth] = useState<number>(5);
@@ -21,8 +22,12 @@ function App() {
   }, [width, height]);
 
   useEffect(() => {
-    initializeBoard();
-  }, [initializeBoard]);
+    // Only reinitialize if dimensions do not match the state lengths.
+    // This prevents overwriting rows/cols during recognition complete.
+    if (rows.length !== height || cols.length !== width) {
+      initializeBoard();
+    }
+  }, [width, height, rows.length, cols.length, initializeBoard]);
 
   const handleReset = () => {
     initializeBoard();
@@ -56,6 +61,25 @@ function App() {
     }
   };
 
+  const handleRecognitionComplete = (data: {
+    width: number;
+    height: number;
+    rows: number[][];
+    cols: number[][];
+    error?: string;
+  }) => {
+    if (data.error) {
+      setErrorMsg(data.error);
+    } else {
+      setErrorMsg('');
+    }
+    setWidth(data.width);
+    setHeight(data.height);
+    setRows(data.rows);
+    setCols(data.cols);
+    setGrid(Array.from({ length: data.height }, () => Array(data.width).fill(0)));
+  };
+
   return (
     <div className="app-container">
       <Sidebar 
@@ -68,7 +92,12 @@ function App() {
         isLoading={isLoading}
       />
       <div className="main-content glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '20px', overflowX: 'auto', maxWidth: 'calc(100vw - 400px)' }}>
-        <h2>Interactive Board</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '20px' }}>
+          <h2>Interactive Board</h2>
+          <div style={{ width: '300px' }}>
+            <FileUpload onRecognitionComplete={handleRecognitionComplete} />
+          </div>
+        </div>
         {errorMsg && <div style={{ color: 'var(--accent-neon)', fontWeight: 'bold' }}>Error: {errorMsg}</div>}
         <PicrossBoard 
           width={width}
