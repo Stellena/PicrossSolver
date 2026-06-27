@@ -3,3 +3,4 @@
 | Task | Status | Commits | Review Status | Notes |
 |---|---|---|---|---|
 | Task 1 | DONE | cc86af7..1aa6440 | clean | Scaffolding, Conda Env, and API Ping configured. Redundant tests consolidated. |
+| Task 2 | DONE | 315360d..148db2f | clean | Hybrid logical deduction + bounded DFS solver implemented with constraints & optimizations. |
