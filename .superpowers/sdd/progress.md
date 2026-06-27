@@ -1,8 +1,5 @@
-# progress ledger
+# GemCross Implementation Progress Ledger
 
-This ledger tracks the progress of the subagent-driven implementation of the GemCross Picross Solver.
-
-- [ ] Task 1: Project Scaffolding & Setup
-- [ ] Task 2: Picross Solver Engine
-- [ ] Task 3: Image Processing & API Endpoints
-- [ ] Task 4: Interactive React + TS Grid UI
+| Task | Status | Commits | Review Status | Notes |
+|---|---|---|---|---|
+| Task 1 | DONE | 20f0b35 | pending | Scaffolding, Conda Env, and API Ping configured and verified. |
