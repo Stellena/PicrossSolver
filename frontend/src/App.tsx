@@ -70,9 +70,15 @@ function App() {
   }) => {
     if (data.error) {
       setErrorMsg(data.error);
-    } else {
-      setErrorMsg('');
+      return;
     }
+
+    if (data.width < 5 || data.width > 20 || data.height < 5 || data.height > 20) {
+      setErrorMsg(`Grid dimensions of ${data.width}x${data.height} are invalid. Grid width and height must be between 5 and 20.`);
+      return;
+    }
+
+    setErrorMsg('');
     setWidth(data.width);
     setHeight(data.height);
     setRows(data.rows);
