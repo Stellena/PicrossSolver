@@ -2,7 +2,7 @@ import time
 import functools
 
 @functools.lru_cache(maxsize=4096)
-def _get_line_possibilities_cached(hints: tuple, length: int, current_line: tuple) -> list:
+def _get_line_possibilities_cached(hints: tuple, length: int, current_line: tuple) -> tuple:
     possibilities = []
     
     def backtrack(hint_idx, cell_idx, current_build):
@@ -51,10 +51,11 @@ def _get_line_possibilities_cached(hints: tuple, length: int, current_line: tupl
             backtrack(hint_idx + 1, next_cell_idx, current_build + block)
 
     backtrack(0, 0, ())
-    return [list(p) for p in possibilities]
+    return tuple(possibilities)
 
 def get_line_possibilities(hints, length, current_line):
-    return _get_line_possibilities_cached(tuple(hints), length, tuple(current_line))
+    poss = _get_line_possibilities_cached(tuple(hints), length, tuple(current_line))
+    return [list(p) for p in poss]
 
 def run_logical_deduction(width, height, rows, cols, grid):
     changed = True

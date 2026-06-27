@@ -21,13 +21,24 @@ function App() {
     setErrorMsg('');
   }, [width, height]);
 
+  const resizeBoard = useCallback(() => {
+    setRows((prev) => Array.from({ length: height }, (_, i) => prev[i] || [1]));
+    setCols((prev) => Array.from({ length: width }, (_, i) => prev[i] || [1]));
+    setGrid((prev) =>
+      Array.from({ length: height }, (_, r) =>
+        Array.from({ length: width }, (_, c) => prev[r]?.[c] ?? 0)
+      )
+    );
+    setErrorMsg('');
+  }, [width, height]);
+
   useEffect(() => {
-    // Only reinitialize if dimensions do not match the state lengths.
+    // Only resize if dimensions do not match the state lengths.
     // This prevents overwriting rows/cols during recognition complete.
     if (rows.length !== height || cols.length !== width) {
-      initializeBoard();
+      resizeBoard();
     }
-  }, [width, height, rows.length, cols.length, initializeBoard]);
+  }, [width, height, rows.length, cols.length, resizeBoard]);
 
   const handleReset = () => {
     initializeBoard();
