@@ -63,7 +63,8 @@
   Run:
   ```bash
   git init
-  pip install -r backend/requirements.txt
+  conda create -y -n gemcross python=3.10
+  conda run -n gemcross pip install -r backend/requirements.txt
   ```
 
 - [ ] **Step 3: Create FastAPI scaffolding**
@@ -102,7 +103,7 @@
   ```
 
 - [ ] **Step 5: Run test to verify scaffolding works**
-  Run: `pytest tests/backend/test_api.py -v`
+  Run: `conda run -n gemcross pytest tests/backend/test_api.py -v`
   Expected: PASS
 
 - [ ] **Step 6: Initialize React + Vite + TypeScript frontend scaffolding**
@@ -169,7 +170,7 @@
   ```
 
 - [ ] **Step 2: Run test to verify failure**
-  Run: `pytest tests/backend/test_solver.py -v`
+  Run: `conda run -n gemcross pytest tests/backend/test_solver.py -v`
   Expected: FAIL with "ImportError: cannot import name 'solve_picross'"
 
 - [ ] **Step 3: Implement Picross Solver logic (Constraint Propagation & Bounded DFS)**
@@ -386,7 +387,7 @@
   ```
 
 - [ ] **Step 4: Run test to verify implementation passes**
-  Run: `pytest tests/backend/test_solver.py -v`
+  Run: `conda run -n gemcross pytest tests/backend/test_solver.py -v`
   Expected: PASS
 
 - [ ] **Step 5: Commit solver**
@@ -447,7 +448,7 @@
   ```
 
 - [ ] **Step 2: Run test to verify it fails**
-  Run: `pytest tests/backend/test_image_processor.py tests/backend/test_api.py -v`
+  Run: `conda run -n gemcross pytest tests/backend/test_image_processor.py tests/backend/test_api.py -v`
   Expected: FAIL with ImportErrors
 
 - [ ] **Step 3: Implement Image processing logic**
@@ -593,7 +594,7 @@
   ```
 
 - [ ] **Step 5: Run tests to verify passing**
-  Run: `pytest tests/backend/test_image_processor.py tests/backend/test_api.py -v`
+  Run: `conda run -n gemcross pytest tests/backend/test_image_processor.py tests/backend/test_api.py -v`
   Expected: PASS
 
 - [ ] **Step 6: Commit backend api**
