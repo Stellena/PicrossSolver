@@ -23,7 +23,7 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
 }) => {
   // Updates specific row hint index val
   const handleRowHintChange = (rowIndex: number, valIndex: number, value: string) => {
-    const parsed = parseInt(value) || 0;
+    const parsed = value === "" ? 0 : (parseInt(value) || 0);
     const nextRows = rows.map((r, i) => 
       i === rowIndex ? r.map((val, vi) => vi === valIndex ? parsed : val) : r
     );
@@ -46,7 +46,7 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
 
   // Updates specific column hint index val
   const handleColHintChange = (colIndex: number, valIndex: number, value: string) => {
-    const parsed = parseInt(value) || 0;
+    const parsed = value === "" ? 0 : (parseInt(value) || 0);
     const nextCols = cols.map((c, i) => 
       i === colIndex ? c.map((val, vi) => vi === valIndex ? parsed : val) : c
     );
@@ -81,8 +81,9 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
             {colHints.map((hint, hi) => (
               <input
                 key={`col-hint-${c}-${hi}`}
-                type="text"
-                value={hint}
+                type="number"
+                min="1"
+                value={hint === 0 ? "" : hint}
                 onChange={(e) => handleColHintChange(c, hi, e.target.value)}
                 style={{ width: '24px', textAlign: 'center', background: 'transparent', border: 'none', borderBottom: '1px solid var(--accent-teal)', color: '#fff', outline: 'none' }}
               />
@@ -107,8 +108,9 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
             {rows[r]?.map((hint, hi) => (
               <input
                 key={`row-hint-${r}-${hi}`}
-                type="text"
-                value={hint}
+                type="number"
+                min="1"
+                value={hint === 0 ? "" : hint}
                 onChange={(e) => handleRowHintChange(r, hi, e.target.value)}
                 style={{ width: '20px', textAlign: 'center', background: 'transparent', border: 'none', borderBottom: '1px solid var(--accent-blue)', color: '#fff', outline: 'none' }}
               />
