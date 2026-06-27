@@ -104,10 +104,18 @@ def run_logical_deduction(width, height, rows, cols, grid):
                     changed = True
     return True
 
+class SolverTimeoutError(Exception):
+    """Raised when the solver times out or exceeds the search limit."""
+    pass
+
 def solve_picross(width, height, rows, cols):
     # Clear the lru_cache for new run to avoid memory leak
     _get_line_possibilities_cached.cache_clear()
     
+    # Grid size validation
+    if not (5 <= width <= 20) or not (5 <= height <= 20):
+        return {"status": "unsolved", "error": "Grid width and height must be between 5 and 20."}
+
     # Basic validation
     if not rows or not cols or len(rows) != height or len(cols) != width:
         return {"status": "unsolved", "error": "Invalid board dimensions or clue lengths."}
@@ -115,6 +123,12 @@ def solve_picross(width, height, rows, cols):
     # Normalize hints (e.g. convert 0s to empty list, remove 0s)
     normalized_rows = [[h for h in r if h > 0] for r in rows]
     normalized_cols = [[h for h in c if h > 0] for c in cols]
+
+    # Early consistency check
+    sum_rows = sum(sum(r) for r in normalized_rows)
+    sum_cols = sum(sum(c) for c in normalized_cols)
+    if sum_rows != sum_cols:
+        return {"status": "unsolved", "error": "Row clues sum and column clues sum do not match."}
 
     grid = [[-1 for _ in range(width)] for _ in range(height)]
     
@@ -139,18 +153,19 @@ def solve_picross(width, height, rows, cols):
         nonlocal visit_count
         visit_count += 1
         if visit_count > 10000 or (time.time() - start_time) > 1.5:
-            return False # Trigger timeout/limit exceedance
+            raise SolverTimeoutError("Solving timed out or search limit exceeded.")
 
-        # Find cell with fewest possibilities (or simple branching heuristic)
+        # Find cell with the most constrained clues (maximizing hint clues or length)
         best_cell = None
-        min_branches = 999
+        max_constraint = -1
         for r in range(height):
             for c in range(width):
                 if state[r][c] == -1:
-                    # Heuristic: count row hints to guess priority
-                    branch_score = len(normalized_rows[r]) + len(normalized_cols[c])
-                    if branch_score < min_branches:
-                        min_branches = branch_score
+                    # Heuristic: Choose the most constrained cell first (maximizing hint clues or length)
+                    constraint_score = (sum(normalized_rows[r]) + len(normalized_rows[r])) + \
+                                       (sum(normalized_cols[c]) + len(normalized_cols[c]))
+                    if constraint_score > max_constraint:
+                        max_constraint = constraint_score
                         best_cell = (r, c)
         
         if not best_cell:
@@ -166,10 +181,10 @@ def solve_picross(width, height, rows, cols):
                     return True
         return False
 
-    success = dfs(grid)
-    if success and solutions:
-        return {"status": "solved", "solution": solutions[0]}
-    
-    if visit_count > 10000 or (time.time() - start_time) > 1.5:
-        return {"status": "unsolved", "error": "Solving timed out or search limit exceeded."}
-    return {"status": "unsolved", "error": "Puzzle has no valid solutions or is contradictory."}
+    try:
+        success = dfs(grid)
+        if success and solutions:
+            return {"status": "solved", "solution": solutions[0]}
+        return {"status": "unsolved", "error": "Puzzle has no valid solutions or is contradictory."}
+    except SolverTimeoutError as e:
+        return {"status": "unsolved", "error": str(e)}
