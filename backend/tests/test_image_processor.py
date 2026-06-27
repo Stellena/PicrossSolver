@@ -4,6 +4,13 @@ import numpy as np
 import cv2
 from image_processor import extract_hints_from_image
 
+@pytest.fixture(autouse=True)
+def reset_tesseract_cache():
+    import image_processor
+    image_processor._tesseract_version = None
+    image_processor._tesseract_error = None
+
+
 def test_extract_hints_fallback():
     # Passing bad bytes to check graceful exception fallback
     bad_bytes = b"not_an_image"
@@ -54,3 +61,88 @@ def test_extract_hints_successful_mocked():
     assert len(result["cols"]) == 10
     assert result["rows"][0] == [5]
     assert result["cols"][0] == [5]
+
+def create_grid_image_with_subcontours(num_subcontours):
+    # Create a 300x300 white image
+    img = np.ones((300, 300, 3), dtype=np.uint8) * 255
+    # Draw outer grid boundary (from 50, 50 to 250, 250)
+    cv2.rectangle(img, (50, 50), (250, 250), (0, 0, 0), thickness=2)
+    
+    # We want to place cells. Let's arrange them in a grid.
+    # We can space them dynamically so they fit inside 55 to 245.
+    # Max cols can be 20.
+    cols = 20
+    for i in range(num_subcontours):
+        row = i // cols
+        col = i % cols
+        x = 55 + col * 9
+        y = 55 + row * 9
+        # Draw a small nested black filled rectangle
+        cv2.rectangle(img, (x, y), (x + 6, y + 6), (0, 0, 0), thickness=-1)
+    return img
+
+@pytest.mark.parametrize("num_subcontours,expected_size", [
+    (25, 5),    # 5x5
+    (100, 10),  # 10x10
+    (225, 15),  # 15x15
+    (400, 20),  # 20x20
+])
+def test_extract_hints_dynamic_grid_size(num_subcontours, expected_size):
+    img = create_grid_image_with_subcontours(num_subcontours)
+    _, img_bytes = cv2.imencode(".png", img)
+    img_bytes = img_bytes.tobytes()
+    
+    with patch("pytesseract.get_tesseract_version") as mock_version, \
+         patch("pytesseract.image_to_string") as mock_ocr:
+        mock_version.return_value = "4.0.0"
+        mock_ocr.return_value = ""
+        
+        result = extract_hints_from_image(img_bytes)
+        
+    assert "error" not in result
+    assert result["width"] == expected_size
+    assert result["height"] == expected_size
+    assert len(result["rows"]) == expected_size
+    assert len(result["cols"]) == expected_size
+
+def test_extract_hints_tesseract_exception():
+    # Generate a valid image with a grid contour
+    img = np.ones((300, 300, 3), dtype=np.uint8) * 255
+    cv2.rectangle(img, (50, 50), (250, 250), (0, 0, 0), thickness=2)
+    _, img_bytes = cv2.imencode(".png", img)
+    img_bytes = img_bytes.tobytes()
+    
+    with patch("pytesseract.get_tesseract_version") as mock_version, \
+         patch("pytesseract.image_to_string") as mock_ocr:
+        mock_version.return_value = "4.0.0"
+        # Mock OCR to raise an exception
+        mock_ocr.side_effect = Exception("Tesseract crashed or timed out")
+        
+        # Should catch exception for each cell and return []
+        result = extract_hints_from_image(img_bytes)
+        
+    assert "error" not in result
+    assert result["width"] == 10
+    assert result["height"] == 10
+    assert all(row == [] for row in result["rows"])
+    assert all(col == [] for col in result["cols"])
+
+def test_extract_hints_tesseract_version_cached():
+    img = np.ones((300, 300, 3), dtype=np.uint8) * 255
+    cv2.rectangle(img, (50, 50), (250, 250), (0, 0, 0), thickness=2)
+    _, img_bytes = cv2.imencode(".png", img)
+    img_bytes = img_bytes.tobytes()
+    
+    with patch("pytesseract.get_tesseract_version") as mock_version, \
+         patch("pytesseract.image_to_string") as mock_ocr:
+        mock_version.return_value = "4.0.0"
+        mock_ocr.return_value = ""
+        
+        # Call first time
+        result1 = extract_hints_from_image(img_bytes)
+        # Call second time
+        result2 = extract_hints_from_image(img_bytes)
+        
+        # Verify get_tesseract_version was only called once
+        mock_version.assert_called_once()
+
