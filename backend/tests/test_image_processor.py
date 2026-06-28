@@ -177,3 +177,61 @@ def test_extract_hints_projection_segmentation():
     assert result["rows"][0] == [1, 2]
 
 
+def test_real_image_ocr():
+    import os
+    import image_processor
+    
+    # Path to the real example image
+    image_path = "/home/stellena/projects/gemcross/backend/tests/resources/picross_screenshot_example.png"
+    assert os.path.exists(image_path), f"Example image not found at {image_path}"
+    
+    with open(image_path, "rb") as f:
+        image_bytes = f.read()
+
+    # Check if Tesseract is available in the current environment
+    tesseract_available = True
+    try:
+        image_processor._get_tesseract_version_cached()
+    except Exception:
+        tesseract_available = False
+
+    result = extract_hints_from_image(image_bytes)
+
+    if tesseract_available:
+        assert "error" not in result or "Tesseract" not in result["error"]
+        
+        # Grid size should be correctly parsed (15x15)
+        assert result["width"] == 15
+        assert result["height"] == 15
+        
+        # Verify row and column hints are correctly populated
+        assert len(result["rows"]) == 15
+        assert len(result["cols"]) == 15
+        
+        # Check that they contain lists of ints and no empty-crash occurred
+        for row in result["rows"]:
+            assert isinstance(row, list)
+            for val in row:
+                assert isinstance(val, int)
+                
+        for col in result["cols"]:
+            assert isinstance(col, list)
+            for val in col:
+                assert isinstance(val, int)
+                
+        # Print the parsed values to verify correct segmentation
+        print("Parsed row hints:", result["rows"])
+        print("Parsed col hints:", result["cols"])
+    else:
+        # Gracefully handle the fallback result when Tesseract is missing
+        assert "error" in result
+        assert "Tesseract" in result["error"]
+        assert result["width"] == 10
+        assert result["height"] == 10
+        assert len(result["rows"]) == 10
+        assert len(result["cols"]) == 10
+        assert all(row == [] for row in result["rows"])
+        assert all(col == [] for col in result["cols"])
+
+
+

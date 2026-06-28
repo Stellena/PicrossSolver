@@ -98,8 +98,8 @@ def extract_hints_from_image(image_bytes: bytes) -> dict:
         parsed_rows = []
         parsed_cols = []
         
-        def detect_segments(profile, gap_tolerance=2):
-            non_zero_indices = np.where(profile > 0)[0]
+        def detect_segments(profile, gap_tolerance=2, min_value=0):
+            non_zero_indices = np.where(profile > min_value)[0]
             if len(non_zero_indices) == 0:
                 return []
             
@@ -132,7 +132,9 @@ def extract_hints_from_image(image_bytes: bytes) -> dict:
                     thresh_crop = cv2.adaptiveThreshold(crop_img, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, 
                                                         cv2.THRESH_BINARY_INV, block_size, 2)
                     profile = np.sum(thresh_crop, axis=0)
-                    segments = detect_segments(profile, gap_tolerance=2)
+                    gap_tolerance = max(2, int(cell_h * 0.15))
+                    min_value = 255 * max(1, int(h * 0.08))
+                    segments = detect_segments(profile, gap_tolerance=gap_tolerance, min_value=min_value)
                 else:
                     segments = []
 
@@ -182,7 +184,9 @@ def extract_hints_from_image(image_bytes: bytes) -> dict:
                     thresh_crop = cv2.adaptiveThreshold(crop_img, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, 
                                                         cv2.THRESH_BINARY_INV, block_size, 2)
                     profile = np.sum(thresh_crop, axis=1)
-                    segments = detect_segments(profile, gap_tolerance=2)
+                    gap_tolerance = max(2, int(cell_w * 0.15))
+                    min_value = 255 * max(1, int(w * 0.08))
+                    segments = detect_segments(profile, gap_tolerance=gap_tolerance, min_value=min_value)
                 else:
                     segments = []
 
