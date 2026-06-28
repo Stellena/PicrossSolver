@@ -146,3 +146,34 @@ def test_extract_hints_tesseract_version_cached():
         # Verify get_tesseract_version was only called once
         mock_version.assert_called_once()
 
+
+def test_extract_hints_projection_segmentation():
+    # Create a 300x300 white image
+    img = np.ones((300, 300, 3), dtype=np.uint8) * 255
+    # Outer grid boundary (from 50, 50 to 250, 250)
+    cv2.rectangle(img, (50, 50), (250, 250), (0, 0, 0), thickness=2)
+    
+    # Draw two black boxes in the first row's hint area (x: 0 to 50, y: 50 to 70)
+    # Box 1: x in [10, 20], y in [55, 65]
+    # Box 2: x in [30, 40], y in [55, 65]
+    cv2.rectangle(img, (10, 55), (20, 65), (0, 0, 0), thickness=-1)
+    cv2.rectangle(img, (30, 55), (40, 65), (0, 0, 0), thickness=-1)
+    
+    _, img_bytes = cv2.imencode(".png", img)
+    img_bytes = img_bytes.tobytes()
+    
+    with patch("pytesseract.get_tesseract_version") as mock_version, \
+         patch("pytesseract.image_to_string") as mock_ocr:
+        mock_version.return_value = "4.0.0"
+        
+        # We expect mock_ocr to be called for the segmented boxes.
+        # Set side_effect to return "1" and "2" for the segments, then default to ""
+        mock_ocr.side_effect = ["1", "2", ""] + [""] * 100
+        
+        result = extract_hints_from_image(img_bytes)
+        
+    assert "error" not in result
+    # The first row should have parsed the two segments as [1, 2]
+    assert result["rows"][0] == [1, 2]
+
+

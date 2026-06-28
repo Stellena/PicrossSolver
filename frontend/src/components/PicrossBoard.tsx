@@ -85,7 +85,7 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
                 min="1"
                 value={hint === 0 ? "" : hint}
                 onChange={(e) => handleColHintChange(c, hi, e.target.value)}
-                style={{ width: '24px', textAlign: 'center', background: 'transparent', border: 'none', borderBottom: '1px solid var(--accent-teal)', color: '#fff', outline: 'none' }}
+                style={{ width: '32px', textAlign: 'center', background: 'transparent', border: 'none', borderBottom: '1px solid var(--accent-teal)', color: '#fff', outline: 'none' }}
               />
             ))}
           </div>
@@ -112,7 +112,7 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
                 min="1"
                 value={hint === 0 ? "" : hint}
                 onChange={(e) => handleRowHintChange(r, hi, e.target.value)}
-                style={{ width: '20px', textAlign: 'center', background: 'transparent', border: 'none', borderBottom: '1px solid var(--accent-blue)', color: '#fff', outline: 'none' }}
+                style={{ width: '32px', textAlign: 'center', background: 'transparent', border: 'none', borderBottom: '1px solid var(--accent-blue)', color: '#fff', outline: 'none' }}
               />
             ))}
           </div>

@@ -98,29 +98,135 @@ def extract_hints_from_image(image_bytes: bytes) -> dict:
         parsed_rows = []
         parsed_cols = []
         
-        # Custom wrapper to run Tesseract OCR
-        def parse_numbers(crop_img):
-            try:
-                config = "--psm 6 -c tessedit_char_whitelist=0123456789"
-                txt = pytesseract.image_to_string(crop_img, config=config)
-                nums = [int(s) for s in txt.split() if s.isdigit()]
-                return nums if nums else []
-            except Exception as e:
-                print(f"Error parsing cell crop with Tesseract: {str(e)}")
+        def detect_segments(profile, gap_tolerance=2):
+            non_zero_indices = np.where(profile > 0)[0]
+            if len(non_zero_indices) == 0:
                 return []
+            
+            segments = []
+            start = non_zero_indices[0]
+            prev = non_zero_indices[0]
+            
+            for idx in non_zero_indices[1:]:
+                if idx - prev > gap_tolerance + 1:
+                    segments.append((start, prev + 1))
+                    start = idx
+                prev = idx
+            segments.append((start, prev + 1))
+            return segments
+
+        # Custom wrapper to run Tesseract OCR on row hint (horizontal layout)
+        def parse_row_hints(crop_img):
+            try:
+                h, w = crop_img.shape[:2]
+                min_dim = min(h, w)
+                
+                # Check for minimum dimensions to run adaptive thresholding
+                if min_dim >= 3:
+                    block_size = 11
+                    if min_dim < block_size:
+                        block_size = min_dim
+                        if block_size % 2 == 0:
+                            block_size -= 1
+                    
+                    thresh_crop = cv2.adaptiveThreshold(crop_img, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, 
+                                                        cv2.THRESH_BINARY_INV, block_size, 2)
+                    profile = np.sum(thresh_crop, axis=0)
+                    segments = detect_segments(profile, gap_tolerance=2)
+                else:
+                    segments = []
+
+                nums = []
+                if not segments:
+                    # Fallback to parsing the entire crop
+                    config = "--psm 6 -c tessedit_char_whitelist=0123456789"
+                    txt = pytesseract.image_to_string(crop_img, config=config)
+                    nums = [int(s) for s in txt.split() if s.isdigit()]
+                    return nums
+
+                bg_color = int(crop_img[0, 0]) if h > 0 and w > 0 else 255
+                for start_x, end_x in segments:
+                    slice_img = crop_img[:, start_x:end_x]
+                    if slice_img.shape[1] > 0:
+                        # Pad sliced image to improve Tesseract OCR accuracy
+                        slice_img = cv2.copyMakeBorder(slice_img, 4, 4, 4, 4, cv2.BORDER_CONSTANT, value=bg_color)
+                        config = "--psm 6 -c tessedit_char_whitelist=0123456789"
+                        txt = pytesseract.image_to_string(slice_img, config=config)
+                        curr_nums = [int(s) for s in txt.split() if s.isdigit()]
+                        nums.extend(curr_nums)
+                return nums
+            except Exception as e:
+                print(f"Error parsing row hint crop with Tesseract: {str(e)}")
+                # Try fallback on entire crop on error
+                try:
+                    config = "--psm 6 -c tessedit_char_whitelist=0123456789"
+                    txt = pytesseract.image_to_string(crop_img, config=config)
+                    return [int(s) for s in txt.split() if s.isdigit()]
+                except:
+                    return []
+
+        # Custom wrapper to run Tesseract OCR on col hint (vertical layout)
+        def parse_col_hints(crop_img):
+            try:
+                h, w = crop_img.shape[:2]
+                min_dim = min(h, w)
+                
+                # Check for minimum dimensions to run adaptive thresholding
+                if min_dim >= 3:
+                    block_size = 11
+                    if min_dim < block_size:
+                        block_size = min_dim
+                        if block_size % 2 == 0:
+                            block_size -= 1
+                    
+                    thresh_crop = cv2.adaptiveThreshold(crop_img, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, 
+                                                        cv2.THRESH_BINARY_INV, block_size, 2)
+                    profile = np.sum(thresh_crop, axis=1)
+                    segments = detect_segments(profile, gap_tolerance=2)
+                else:
+                    segments = []
+
+                nums = []
+                if not segments:
+                    # Fallback to parsing the entire crop
+                    config = "--psm 6 -c tessedit_char_whitelist=0123456789"
+                    txt = pytesseract.image_to_string(crop_img, config=config)
+                    nums = [int(s) for s in txt.split() if s.isdigit()]
+                    return nums
+
+                bg_color = int(crop_img[0, 0]) if h > 0 and w > 0 else 255
+                for start_y, end_y in segments:
+                    slice_img = crop_img[start_y:end_y, :]
+                    if slice_img.shape[0] > 0:
+                        # Pad sliced image to improve Tesseract OCR accuracy
+                        slice_img = cv2.copyMakeBorder(slice_img, 4, 4, 4, 4, cv2.BORDER_CONSTANT, value=bg_color)
+                        config = "--psm 6 -c tessedit_char_whitelist=0123456789"
+                        txt = pytesseract.image_to_string(slice_img, config=config)
+                        curr_nums = [int(s) for s in txt.split() if s.isdigit()]
+                        nums.extend(curr_nums)
+                return nums
+            except Exception as e:
+                print(f"Error parsing col hint crop with Tesseract: {str(e)}")
+                # Try fallback on entire crop on error
+                try:
+                    config = "--psm 6 -c tessedit_char_whitelist=0123456789"
+                    txt = pytesseract.image_to_string(crop_img, config=config)
+                    return [int(s) for s in txt.split() if s.isdigit()]
+                except:
+                    return []
 
         # Crop Hint Areas
         for r in range(grid_size):
             # Slice hint area to the left of row 'r'
             ry = gy + r * cell_h
             row_hint_crop = gray[ry:ry + cell_h, max(0, gx - gw // 2):gx]
-            parsed_rows.append(parse_numbers(row_hint_crop))
+            parsed_rows.append(parse_row_hints(row_hint_crop))
             
         for c in range(grid_size):
             # Slice hint area above column 'c'
             cx = gx + c * cell_w
             col_hint_crop = gray[max(0, gy - gh // 2):gy, cx:cx + cell_w]
-            parsed_cols.append(parse_numbers(col_hint_crop))
+            parsed_cols.append(parse_col_hints(col_hint_crop))
             
         return {
             "width": grid_size,
