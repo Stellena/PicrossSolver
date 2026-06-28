@@ -182,7 +182,7 @@ def test_real_image_ocr():
     import image_processor
     
     # Path to the real example image
-    image_path = "/home/stellena/projects/gemcross/backend/tests/resources/picross_screenshot_example.png"
+    image_path = os.path.join(os.path.dirname(__file__), "resources", "picross_screenshot_example.png")
     assert os.path.exists(image_path), f"Example image not found at {image_path}"
     
     with open(image_path, "rb") as f:
