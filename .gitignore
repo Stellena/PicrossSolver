@@ -56,3 +56,12 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+
+# AI Agent metadata
+.superpowers/
+.agents/
+docs/superpowers/
+
+# Local setup scripts & logs
+setup.sh
+setup.log
