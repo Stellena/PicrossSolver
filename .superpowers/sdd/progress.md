@@ -8,3 +8,5 @@
 | Task 4 | DONE | 38547c2..74b328b | clean | FastAPI backend web app interface with Pydantic validation, CORS, and endpoint tests. |
 | Task 5 | DONE | 194ad7c..5af42ae | clean | Scaffolding frontend layout, sidebar options, slider limits, and dark-neon custom CSS styles. |
 | Task 6 | DONE | 6dfcab5..f134836 | clean | Interactive board rendering with click fills, dynamic hint edits, positive number bounds, and solve API hooks. |
+| Task 7 | DONE | 37812b5..c8b7c13 | clean | Drag & drop file upload component, client validation, flickering fix, and dimensions constraint checks. |
+| Feedback Fix | DONE | 2fe9fab..cdee333 | clean | Implement OCR projection-based image segmenter to fix multi-digit hints and resolve frontend width clipping. |
