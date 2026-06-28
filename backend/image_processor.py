@@ -132,8 +132,8 @@ def extract_hints_from_image(image_bytes: bytes) -> dict:
                     thresh_crop = cv2.adaptiveThreshold(crop_img, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, 
                                                         cv2.THRESH_BINARY_INV, block_size, 2)
                     profile = np.sum(thresh_crop, axis=0)
-                    gap_tolerance = max(2, int(cell_h * 0.15))
-                    min_value = 255 * max(1, int(h * 0.08))
+                    gap_tolerance = 3
+                    min_value = 255 * 1
                     segments = detect_segments(profile, gap_tolerance=gap_tolerance, min_value=min_value)
                 else:
                     segments = []
@@ -184,8 +184,8 @@ def extract_hints_from_image(image_bytes: bytes) -> dict:
                     thresh_crop = cv2.adaptiveThreshold(crop_img, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, 
                                                         cv2.THRESH_BINARY_INV, block_size, 2)
                     profile = np.sum(thresh_crop, axis=1)
-                    gap_tolerance = max(2, int(cell_w * 0.15))
-                    min_value = 255 * max(1, int(w * 0.08))
+                    gap_tolerance = 3
+                    min_value = 255 * 1
                     segments = detect_segments(profile, gap_tolerance=gap_tolerance, min_value=min_value)
                 else:
                     segments = []
@@ -223,13 +223,13 @@ def extract_hints_from_image(image_bytes: bytes) -> dict:
         for r in range(grid_size):
             # Slice hint area to the left of row 'r'
             ry = gy + r * cell_h
-            row_hint_crop = gray[ry:ry + cell_h, max(0, gx - gw // 2):gx]
+            row_hint_crop = gray[ry + 3 : ry + cell_h - 3, max(0, gx - gw // 2) + 3 : gx - 3]
             parsed_rows.append(parse_row_hints(row_hint_crop))
             
         for c in range(grid_size):
             # Slice hint area above column 'c'
             cx = gx + c * cell_w
-            col_hint_crop = gray[max(0, gy - gh // 2):gy, cx:cx + cell_w]
+            col_hint_crop = gray[max(0, gy - gh // 2) + 3 : gy - 3, cx + 3 : cx + cell_w - 3]
             parsed_cols.append(parse_col_hints(col_hint_crop))
             
         return {
